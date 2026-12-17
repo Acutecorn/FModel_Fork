@@ -3,4 +3,5 @@
 	url = https://github.com/FabianFG/CUE4Parse
 [submodule "Snooper"]
 	path = Snooper
-	url = https://github.com/FModel/Snooper
+	url = https://github.com/Acutecorn/Snooper.git
+
