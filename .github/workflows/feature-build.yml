@@ -1,5 +1,5 @@
 # Build-only CI for feature/model-animation-browser.
-# Rebuild after bridge fixes.
+# Build covers the lightweight animation scan and progress UI.
 # Keep feature validation isolated from QA release and deployment workflows.
 name: Feature branch build
 
