@@ -10,9 +10,11 @@ using CUE4Parse.UE4.Objects.Core.Misc;
 using CUE4Parse.UE4.Objects.UObject;
 using CUE4Parse_Conversion;
 using FModel.Settings;
+using FModel.Services;
 using FModel.ViewModels;
 using FModel.Views;
 using Snooper.Hosting;
+using Snooper.Extensions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -65,7 +67,7 @@ public sealed class FModelBridgeHost : IBridgeHost
             }
 
             return matches
-                .DistinctBy(animation => (animation.Path, animation.Name))
+                .DistinctBy(animation => (animation.GetCleanPath(), animation.Name))
                 .OrderBy(animation => animation.Name, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
         }, cancellationToken);
