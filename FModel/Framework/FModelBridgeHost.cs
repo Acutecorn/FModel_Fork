@@ -27,33 +27,53 @@ public sealed class FModelBridgeHost : IBridgeHost
 
     public bool CanBrowseAssets => true;
 
-    public Task<IReadOnlyList<UAnimationAsset>> FindCompatibleAnimationsAsync(FGuid skeletonGuid, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<AnimationAssetReference>> FindCompatibleAnimationsAsync(
+        FGuid skeletonGuid,
+        IProgress<AnimationSearchProgress>? progress = null,
+        CancellationToken cancellationToken = default)
     {
         var provider = ApplicationService.ApplicationView.CUE4Parse.Provider;
-        return Task.Run<IReadOnlyList<UAnimationAsset>>(() =>
+        var files = provider.Files.Values
+            .Where(file => file.IsUePackage && !file.IsUePackagePayload)
+            .ToArray();
+
+        return Task.Run<IReadOnlyList<AnimationAssetReference>>(() =>
         {
-            var matches = new List<UAnimationAsset>();
-            foreach (var file in provider.Files.Values)
+            var matches = new List<AnimationAssetReference>();
+            var seen = new HashSet<(string Path, string Name)>();
+            var filesScanned = 0;
+            var candidateAnimations = 0;
+
+            progress?.Report(new AnimationSearchProgress(0, files.Length, 0, 0));
+
+            foreach (var file in files)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (!file.IsUePackage || file.IsUePackagePayload) continue;
+                filesScanned++;
 
                 try
                 {
                     var package = provider.LoadPackage(file);
-                    if (package is not AbstractUePackage unrealPackage) continue;
-
-                    for (var i = 0; i < package.ExportMapLength; i++)
+                    if (package is AbstractUePackage unrealPackage)
                     {
-                        cancellationToken.ThrowIfCancellationRequested();
-                        var export = new FPackageIndex(package, i + 1).ResolvedObject;
-                        if (export?.Class is not { } exportClass) continue;
+                        for (var i = 0; i < unrealPackage.ExportMapLength; i++)
+                        {
+                            cancellationToken.ThrowIfCancellationRequested();
+                            var export = unrealPackage.ResolvePackageIndex(new FPackageIndex(unrealPackage, i + 1));
+                            var exportType = export?.GetObjectType();
+                            if (export is null || exportType is null || !typeof(UAnimationAsset).IsAssignableFrom(exportType))
+                                continue;
 
-                        // Class inspection avoids deserializing every export in the game.
-                        if (unrealPackage.ConstructObject(exportClass, package) is not UAnimationAsset) continue;
-                        if (export.Object?.Value is not UAnimationAsset animation) continue;
-                        if (animation.Skeleton?.Load<USkeleton>()?.Guid == skeletonGuid)
-                            matches.Add(animation);
+                            candidateAnimations++;
+                            if (export.Object?.Value is not UAnimationAsset animation)
+                                continue;
+                            if (animation.Skeleton?.Load<USkeleton>()?.Guid != skeletonGuid)
+                                continue;
+
+                            var path = animation.GetCleanPath() ?? file.Path;
+                            if (seen.Add((path, animation.Name)))
+                                matches.Add(new AnimationAssetReference(path, animation.Name));
+                        }
                     }
                 }
                 catch (OperationCanceledException)
@@ -64,13 +84,22 @@ public sealed class FModelBridgeHost : IBridgeHost
                 {
                     // Some packages cannot be parsed with the current game's mappings.
                 }
+
+                if (filesScanned % 32 == 0 || filesScanned == files.Length)
+                    progress?.Report(new AnimationSearchProgress(filesScanned, files.Length, candidateAnimations, matches.Count));
             }
 
             return matches
-                .DistinctBy(animation => (animation.GetCleanPath(), animation.Name))
                 .OrderBy(animation => animation.Name, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(animation => animation.Path, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
         }, cancellationToken);
+    }
+
+    public UAnimationAsset LoadAnimation(AnimationAssetReference animation)
+    {
+        var provider = ApplicationService.ApplicationView.CUE4Parse.Provider;
+        return provider.LoadPackageObject<UAnimationAsset>(animation.Path, animation.Name);
     }
 
     public ExportSession Session => ExportSessionViewModel.Instance.Session;
