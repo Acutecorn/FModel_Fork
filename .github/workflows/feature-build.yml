@@ -1,0 +1,38 @@
+name: Feature branch build
+
+on:
+  push:
+    branches: [feature/model-animation-browser]
+  pull_request:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout with submodules
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore ./FModel/FModel.csproj -r win-x64
+
+      - name: Publish
+        run: dotnet publish ./FModel/FModel.csproj -c Release --no-restore -r win-x64 -f net10.0-windows -o ./artifacts/FModel -p:PublishReadyToRun=false -p:PublishSingleFile=true -p:DebugType=None -p:GenerateDocumentationFile=false -p:DebugSymbols=false
+
+      - name: Upload FModel build
+        uses: actions/upload-artifact@v4
+        with:
+          name: FModel-win-x64-${{ github.sha }}
+          path: ./artifacts/FModel/FModel.exe
+          if-no-files-found: error
