@@ -1,3 +1,4 @@
+# Build-only CI for feature/model-animation-browser.
 name: Feature branch build
 
 on:
