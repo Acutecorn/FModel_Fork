@@ -111,6 +111,7 @@ public enum EBulkType
     Raw =           1 << 7,
     Worlds =        1 << 8,
     EmbeddedFiles = 1 << 9,
+    Materials =      1 << 10,
 }
 
 public enum EAssetCategory : uint
@@ -206,3 +207,4 @@ public enum EExplorerPreviewMode
     MeshesOnHover,
     All
 }
+

@@ -68,6 +68,7 @@ public class RightClickMenuCommand : ViewModelCommand<ApplicationViewModel>
             "Save_Properties" => (EAction.Export, EShowAssetType.None, EBulkType.Properties),
             "Save_Textures" => (EAction.Export, EShowAssetType.None, EBulkType.Textures),
             "Save_Models" => (EAction.Export, EShowAssetType.None, EBulkType.Meshes),
+            "Save_Materials" => (EAction.Export, EShowAssetType.None, EBulkType.Materials),
             "Save_Worlds" => (EAction.Export, EShowAssetType.None, EBulkType.Worlds),
             "Save_Animations" => (EAction.Export, EShowAssetType.None, EBulkType.Animations),
             "Save_Audio" => (EAction.Export, EShowAssetType.None, EBulkType.Audio),
@@ -111,6 +112,7 @@ public class RightClickMenuCommand : ViewModelCommand<ApplicationViewModel>
                 EBulkType.Properties => (UserSettings.Default.PropertiesDirectory, "json files"),
                 EBulkType.Textures => (UserSettings.Default.TextureDirectory, "textures"),
                 EBulkType.Meshes => (UserSettings.Default.ModelDirectory, "models"),
+                EBulkType.Materials => (UserSettings.Default.ModelDirectory, "materials"),
                 EBulkType.Worlds => (UserSettings.Default.ModelDirectory, "worlds"),
                 EBulkType.Animations => (UserSettings.Default.ModelDirectory, "animations"),
                 EBulkType.Audio => (UserSettings.Default.AudioDirectory, "audio files"),
@@ -210,3 +212,4 @@ public class RightClickMenuCommand : ViewModelCommand<ApplicationViewModel>
         Interlocked.Exchange(ref contextViewModel.CUE4Parse.FailedExportCount, 0);
     }
 }
+

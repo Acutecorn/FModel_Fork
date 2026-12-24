@@ -666,6 +666,28 @@ public sealed class UserSettings : ViewModel
         set => SetProperty(ref _saveMorphTargets, value);
     }
 
+    public bool ExportOriginalMaterialAssets { get; set; }
+    public bool ExportMaterialProperties { get; set; }
+    public bool IncludeMaterialParents { get; set; } = true;
+    public bool IncludeMaterialFunctions { get; set; } = true;
+    public bool IncludeOtherMaterialDependencies { get; set; } = true;
+    public bool IncludeMaterialTextures { get; set; } = true;
+    public bool PreserveMaterialDependencyPaths { get; set; } = true;
+    public bool WriteMaterialDependencyManifest { get; set; } = true;
+    public bool WriteMissingMaterialDependencies { get; set; } = true;
+
+    public MaterialDependencyOptions GetMaterialDependencyOptions() => new(
+        ExportOriginalMaterialAssets,
+        ExportMaterialProperties,
+        IncludeMaterialParents,
+        IncludeMaterialFunctions,
+        IncludeOtherMaterialDependencies,
+        IncludeMaterialTextures,
+        PreserveMaterialDependencyPaths,
+        WriteMaterialDependencyManifest,
+        WriteMissingMaterialDependencies
+    );
+
     private bool _saveEmbeddedMaterials = true;
     public bool SaveEmbeddedMaterials
     {
@@ -716,3 +738,4 @@ public sealed class UserSettings : ViewModel
         set => SetProperty(ref _exportImmediately, value);
     }
 }
+

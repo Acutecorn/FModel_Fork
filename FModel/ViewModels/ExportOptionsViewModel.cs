@@ -131,6 +131,72 @@ public class ExportOptionsViewModel : ViewModel
         set => SetProperty(ref field, value);
     }
 
+    public bool ExportOriginalMaterialAssets
+    {
+        get;
+        set => SetProperty(ref field, value);
+    }
+
+    public bool ExportMaterialProperties
+    {
+        get;
+        set => SetProperty(ref field, value);
+    }
+
+    public bool IncludeMaterialParents
+    {
+        get;
+        set => SetProperty(ref field, value);
+    }
+
+    public bool IncludeMaterialFunctions
+    {
+        get;
+        set => SetProperty(ref field, value);
+    }
+
+    public bool IncludeOtherMaterialDependencies
+    {
+        get;
+        set => SetProperty(ref field, value);
+    }
+
+    public bool IncludeMaterialTextures
+    {
+        get;
+        set => SetProperty(ref field, value);
+    }
+
+    public bool PreserveMaterialDependencyPaths
+    {
+        get;
+        set => SetProperty(ref field, value);
+    }
+
+    public bool WriteMaterialDependencyManifest
+    {
+        get;
+        set => SetProperty(ref field, value);
+    }
+
+    public bool WriteMissingMaterialDependencies
+    {
+        get;
+        set => SetProperty(ref field, value);
+    }
+
+    public MaterialDependencyOptions BuildMaterialDependencyOptions() => new(
+        ExportOriginalMaterialAssets,
+        ExportMaterialProperties,
+        IncludeMaterialParents,
+        IncludeMaterialFunctions,
+        IncludeOtherMaterialDependencies,
+        IncludeMaterialTextures,
+        PreserveMaterialDependencyPaths,
+        WriteMaterialDependencyManifest,
+        WriteMissingMaterialDependencies
+    );
+
     public IEnumerable<ETexturePlatform> TexturePlatforms { get; } = Enum.GetValues<ETexturePlatform>();
     public ETexturePlatform SelectedTexturePlatform
     {
@@ -218,6 +284,15 @@ public class ExportOptionsViewModel : ViewModel
         SelectedCompressionFormat = UserSettings.Default.CompressionFormat;
         SelectedMaterialDepth = UserSettings.Default.MaterialExportFormat;
         ExportMaterials = UserSettings.Default.SaveEmbeddedMaterials;
+        ExportOriginalMaterialAssets = UserSettings.Default.ExportOriginalMaterialAssets;
+        ExportMaterialProperties = UserSettings.Default.ExportMaterialProperties;
+        IncludeMaterialParents = UserSettings.Default.IncludeMaterialParents;
+        IncludeMaterialFunctions = UserSettings.Default.IncludeMaterialFunctions;
+        IncludeOtherMaterialDependencies = UserSettings.Default.IncludeOtherMaterialDependencies;
+        IncludeMaterialTextures = UserSettings.Default.IncludeMaterialTextures;
+        PreserveMaterialDependencyPaths = UserSettings.Default.PreserveMaterialDependencyPaths;
+        WriteMaterialDependencyManifest = UserSettings.Default.WriteMaterialDependencyManifest;
+        WriteMissingMaterialDependencies = UserSettings.Default.WriteMissingMaterialDependencies;
         SelectedTexturePlatform = UserSettings.Default.CurrentDir.TexturePlatform;
         SelectedTextureFormat = UserSettings.Default.TextureExportFormat;
         SelectedAnimatedTextureFormat = UserSettings.Default.AnimatedTextureExportFormat;
@@ -249,6 +324,15 @@ public class ExportOptionsViewModel : ViewModel
         UserSettings.Default.CompressionFormat = SelectedCompressionFormat;
         UserSettings.Default.MaterialExportFormat = SelectedMaterialDepth;
         UserSettings.Default.SaveEmbeddedMaterials = ExportMaterials;
+        UserSettings.Default.ExportOriginalMaterialAssets = ExportOriginalMaterialAssets;
+        UserSettings.Default.ExportMaterialProperties = ExportMaterialProperties;
+        UserSettings.Default.IncludeMaterialParents = IncludeMaterialParents;
+        UserSettings.Default.IncludeMaterialFunctions = IncludeMaterialFunctions;
+        UserSettings.Default.IncludeOtherMaterialDependencies = IncludeOtherMaterialDependencies;
+        UserSettings.Default.IncludeMaterialTextures = IncludeMaterialTextures;
+        UserSettings.Default.PreserveMaterialDependencyPaths = PreserveMaterialDependencyPaths;
+        UserSettings.Default.WriteMaterialDependencyManifest = WriteMaterialDependencyManifest;
+        UserSettings.Default.WriteMissingMaterialDependencies = WriteMissingMaterialDependencies;
         UserSettings.Default.CurrentDir.TexturePlatform = SelectedTexturePlatform;
         UserSettings.Default.TextureExportFormat = SelectedTextureFormat;
         UserSettings.Default.AnimatedTextureExportFormat = SelectedAnimatedTextureFormat;
@@ -287,3 +371,4 @@ public class ExportOptionsViewModel : ViewModel
         SelectedAnimatedTextureFormat
     );
 }
+

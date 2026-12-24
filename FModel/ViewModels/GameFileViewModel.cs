@@ -316,7 +316,7 @@ public class GameFileViewModel(GameFile asset) : ViewModel
             UTexture or UPaperSprite or UPaperSpriteAtlas => (EAssetCategory.Texture, EBulkType.Textures),
             UPaperFlipbook => (EAssetCategory.AnimatedTexture, EBulkType.Textures),
 
-            UMaterialInterface => (EAssetCategory.Material, EBulkType.None),
+            UMaterialInterface => (EAssetCategory.Material, EBulkType.Materials),
             UMaterialInterfaceEditorOnlyData => (EAssetCategory.MaterialEditorData, EBulkType.None),
             UMaterialFunction => (EAssetCategory.MaterialFunction, EBulkType.None),
             UMaterialFunctionEditorOnlyData => (EAssetCategory.MaterialFunctionEditorData, EBulkType.None),
@@ -661,3 +661,4 @@ public enum EResolveCompute
 
     All = Category | Preview
 }
+

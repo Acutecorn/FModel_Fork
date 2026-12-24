@@ -10,13 +10,19 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
+using CUE4Parse.UE4.Assets.Exports;
+using CUE4Parse.UE4.Assets.Exports.Engine;
+using CUE4Parse.UE4.Assets.Exports.Material;
+using CUE4Parse.UE4.Assets.Exports.StaticMesh;
 using CUE4Parse_Conversion;
+using CUE4Parse_Conversion.Exporters;
 using CUE4Parse_Conversion.Options;
 using CUE4Parse.Utils;
 using Editor;
 using FModel.Extensions;
 using FModel.Framework;
 using FModel.Settings;
+using FModel.Services;
 using FModel.Views;
 using FModel.Views.Resources.Controls;
 using Serilog.Events;
@@ -78,6 +84,28 @@ public class ExportSessionViewModel : ViewModel
     }
 
     public ExportOptionsViewModel Options { get; } = new();
+
+    private readonly ConcurrentDictionary<string, UObject> _materialRoots = new(StringComparer.OrdinalIgnoreCase);
+
+    public void QueueObject(UObject export)
+    {
+        ExporterBase? exporter = export switch
+        {
+            USkinnedAsset mesh => new SkinnedAssetExporter(mesh),
+            UStaticMesh mesh => new StaticMeshExporter(mesh),
+            UMaterialInterface material => new MaterialExporter(material),
+            _ => null
+        };
+
+        if (exporter == null)
+        {
+            Session.Add(export);
+            return;
+        }
+
+        Session.Add(exporter);
+        _materialRoots[exporter.ObjectPath] = export;
+    }
 
     public bool IsRunning
     {
@@ -206,6 +234,11 @@ public class ExportSessionViewModel : ViewModel
             exportOptions = UserSettings.GetExportOptions();
         }
 
+        var materialOptions = Options.OverrideOptions
+            ? Options.BuildMaterialDependencyOptions()
+            : UserSettings.Default.GetMaterialDependencyOptions();
+        var materialRoots = _materialRoots.Values.ToArray();
+
         var progress = new Progress<ExportProgress>(p =>
         {
             Application.Current?.Dispatcher.InvokeAsync(() =>
@@ -225,6 +258,27 @@ public class ExportSessionViewModel : ViewModel
         try
         {
             results = await Session.RunAsync(exportDirectory, exportOptions, progress, _cts.Token).ConfigureAwait(false);
+            if (materialOptions.Enabled && materialRoots.Length > 0)
+            {
+                var token = _cts.Token;
+                await Application.Current.Dispatcher.InvokeAsync(() =>
+                {
+                    CurrentItemName = "Exporting material dependencies";
+                    ProgressValue = 0;
+                });
+                var dependencies = await Task.Run(() =>
+                    new MaterialDependencyExportService(exportDirectory, materialOptions, token)
+                        .ExportAsync(materialRoots, exportOptions, results), token).ConfigureAwait(false);
+                results = results.Concat(dependencies).ToArray();
+                await Application.Current.Dispatcher.InvokeAsync(() =>
+                {
+                    CompletedCount = results.Count;
+                    SucceededCount = results.Count(result => result.Success);
+                    FailedCount = results.Count(result => !result.Success);
+                    ProgressValue = 1;
+                    CurrentItemName = "Material dependencies finished";
+                });
+            }
         }
         catch (OperationCanceledException)
         {
@@ -232,6 +286,7 @@ public class ExportSessionViewModel : ViewModel
         }
         finally
         {
+            _materialRoots.Clear();
             _stopwatch.Stop();
             Application.Current?.Dispatcher.InvokeAsync(() =>
             {
@@ -334,6 +389,7 @@ public class ExportSessionViewModel : ViewModel
     public void ClearQueue()
     {
         _session?.Clear();
+        _materialRoots.Clear();
         ClearExportHistory();
     }
 
@@ -342,6 +398,7 @@ public class ExportSessionViewModel : ViewModel
         if (IsRunning || _session?.Remove(item.Path) != true)
             return;
 
+        _materialRoots.TryRemove(item.Path, out _);
         var group = ClassGroups.FirstOrDefault(x => x.Objects.Contains(item));
         if (group == null)
             return;
@@ -532,3 +589,4 @@ public class ExceptionDetailsViewModel
         }
     }
 }
+

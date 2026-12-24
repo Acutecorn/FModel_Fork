@@ -1672,7 +1672,7 @@ public class CUE4ParseViewModel : ViewModel
             case USkinnedAsset when HasFlag(bulk, EBulkType.Meshes):
             case UGroomAsset when HasFlag(bulk, EBulkType.Meshes):
             case USkeleton when UserSettings.Default.SaveSkeletonAsMesh && HasFlag(bulk, EBulkType.Meshes):
-            // case UMaterialInterface when HasFlag(bulk, EBulkType.Materials):
+            case UMaterialInterface when HasFlag(bulk, EBulkType.Materials):
             case UAnimationAsset when HasFlag(bulk, EBulkType.Animations):
             case UWorld when HasFlag(bulk, EBulkType.Worlds):
             case UBlueprintGeneratedClass when HasFlag(bulk, EBulkType.Worlds):
@@ -1838,7 +1838,7 @@ public class CUE4ParseViewModel : ViewModel
     {
         try
         {
-            ExportSessionViewModel.Instance.Session.Add(export);
+            ExportSessionViewModel.Instance.QueueObject(export);
         }
         catch (Exception e)
         {
@@ -1863,3 +1863,4 @@ public class CUE4ParseViewModel : ViewModel
         return (a & b) == b;
     }
 }
+
