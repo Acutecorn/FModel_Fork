@@ -23,11 +23,11 @@ jobs:
         run: dotnet restore "./FModel/FModel.slnx" -r win-x64
       - name: Publish
         run: dotnet publish "./FModel/FModel.csproj" -c Release --no-restore --no-self-contained -r win-x64 -f net10.0-windows -o "./FModel/bin/Publish/" -p:PublishReadyToRun=false -p:PublishSingleFile=true -p:DebugType=None -p:GenerateDocumentationFile=false -p:DebugSymbols=false
-      - name: Test combined material JSON
-        run: dotnet test CUE4Parse/CUE4Parse.Tests/CUE4Parse.Tests.csproj --configuration Release --filter "FullyQualifiedName~CombinedMaterialJsonTests" --logger "console;verbosity=normal"
       - name: Upload test build
         uses: actions/upload-artifact@v4
         with:
           name: FModel-combined-material-json
           path: FModel/bin/Publish/
           if-no-files-found: error
+      - name: Test combined material JSON
+        run: dotnet test CUE4Parse/CUE4Parse.Tests/CUE4Parse.Tests.csproj --configuration Release --filter "FullyQualifiedName~CombinedMaterialJsonTests" --logger "console;verbosity=normal"

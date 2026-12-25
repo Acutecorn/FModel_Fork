@@ -1,6 +1,7 @@
 using System.Text;
 using CUE4Parse.UE4.Assets.Exports.Material;
 using CUE4Parse.UE4.Assets.Exports.StaticMesh;
+using CUE4Parse.UE4.Objects.UObject;
 using CUE4Parse_Conversion;
 using CUE4Parse_Conversion.Formats.Materials;
 using CUE4Parse_Conversion.Options;
@@ -51,24 +52,44 @@ public class CombinedMaterialJsonTests
         using var provider = CreateMountedIoStoreProvider(serialization);
         var mesh = LoadExport<UStaticMesh>(
             provider, "CUE4ParseFixtures/Content/Fixtures/Meshes/SM_Fixture.uasset", "SM_Fixture");
+        // The fixture mesh's original references may target engine content not
+        // shipped in the minimal fixture archives. Bind the known fixture material
+        // explicitly so this test exercises the automatic mesh -> material path.
+        var material = LoadExport<UMaterialInstanceConstant>(
+            provider, "CUE4ParseFixtures/Content/Fixtures/Materials/MI_Fixture.uasset", "MI_Fixture");
+        var package = material.Owner!;
+        var exportIndex = package.GetExportIndex(material.Name);
+        Assert.True(exportIndex >= 0, "Fixture material export was not found.");
+        var materialReference = new FPackageIndex(package, exportIndex + 1);
+        Assert.Same(material, materialReference.Load());
+        Assert.NotEmpty(mesh.StaticMaterials);
+        mesh.StaticMaterials[0].MaterialInterface = materialReference;
+
         var directory = Directory.CreateTempSubdirectory("combined-material-json-");
         try
         {
             var session = new ExportSession();
             session.Add(mesh);
+            var ct = TestContext.Current.CancellationToken;
             var results = await session.RunAsync(directory.FullName,
-                new ExportOptions(exportMaterials: true));
-            var jsonFiles = results.Where(result => result.Success)
-                .SelectMany(result => result.DiskFilePaths ?? [])
-                .Where(path => path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
-                .ToArray();
-            Assert.NotEmpty(jsonFiles);
-            foreach (var path in jsonFiles)
-            {
-                var json = JObject.Parse(await File.ReadAllTextAsync(path));
-                Assert.IsType<JObject>(json["Textures"]);
-                Assert.NotEmpty(Assert.IsType<JArray>(json["AssetExports"]));
-            }
+                new ExportOptions(exportMaterials: true), ct: ct);
+            var diagnostic = string.Join(Environment.NewLine,
+                results.Select(result => $"{result.ObjectPath}: success={result.Success}, {result.Error}"));
+            var meshResult = results.SingleOrDefault(result =>
+                result.ObjectPath.EndsWith("." + mesh.Name, StringComparison.OrdinalIgnoreCase));
+            Assert.True(meshResult is { Success: true }, "Mesh export failed:" + Environment.NewLine + diagnostic);
+
+            var materialResult = results.SingleOrDefault(result =>
+                result.ObjectPath.EndsWith("." + material.Name, StringComparison.OrdinalIgnoreCase));
+            Assert.True(materialResult is { Success: true },
+                "Mesh did not successfully export the assigned material:" + Environment.NewLine + diagnostic);
+            var path = Assert.Single(materialResult!.DiskFilePaths!,
+                file => file.EndsWith(".json", StringComparison.OrdinalIgnoreCase));
+            Assert.Equal(material.Name + ".json", Path.GetFileName(path));
+            var json = JObject.Parse(await File.ReadAllTextAsync(path, ct));
+            Assert.IsType<JObject>(json["Textures"]);
+            var rawExports = Assert.IsType<JArray>(json["AssetExports"]);
+            Assert.Contains(rawExports.OfType<JObject>(), export => (string?)export["Name"] == material.Name);
         }
         finally
         {

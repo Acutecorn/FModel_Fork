@@ -23,5 +23,8 @@ is derived from CUE4Parse, licensed Apache-2.0 (see CUE4Parse/LICENSE).
 
 ## Build
 Initialize submodules recursively and use the .NET 10 SDK. The branch-only Windows
-Actions workflow compiles, tests, and uploads a separate artifact without calling
+Actions workflow compiles, uploads a separate build artifact, then tests without calling
 the upstream release/deployment workflow.
+
+A downloadable artifact means publish succeeded, not necessarily that all later tests passed.
+Check the test step before treating a build as verified.
