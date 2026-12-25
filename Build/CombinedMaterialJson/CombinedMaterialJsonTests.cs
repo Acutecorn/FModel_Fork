@@ -39,9 +39,52 @@ public class CombinedMaterialJsonTests
         Assert.NotNull(rawExports.OfType<JObject>().Single(export =>
             (string?)export["Name"] == material.Name)["Properties"]?["Parent"]);
 
-        Assert.True(actual.Remove("AssetExports"));
+        Assert.Equal("Complete", (string?)actual["ParentChainStatus"]);
+        var parent = Assert.IsType<UMaterial>(material.Parent?.Load());
+        var parentEntry = Assert.IsType<JObject>(Assert.Single(Assert.IsType<JArray>(actual["ParentMaterials"])));
+        Assert.Equal(parent.Name, (string?)parentEntry["Name"]);
+        Assert.True(JToken.DeepEquals(
+            JArray.Parse(JsonConvert.SerializeObject(parent.Owner!.GetExports())),
+            parentEntry["AssetExports"]));
+
+        var inherited = Assert.IsType<JObject>(actual["InheritedParameters"]);
+        var effective = Assert.IsType<JObject>(actual["EffectiveParameters"]);
+        Assert.Equal(0.375f, inherited["Scalars"]!["FixtureRoughness"]!.Value<float>());
+        Assert.Equal(0.8125f, effective["Scalars"]!["FixtureRoughness"]!.Value<float>());
+        Assert.NotNull(inherited["Colors"]!["AlternateColor"]);
+        Assert.True(JToken.DeepEquals(inherited["Colors"]!["AlternateColor"], effective["Colors"]!["AlternateColor"]));
+        Assert.NotNull(parentEntry["LocalParameters"]);
+        Assert.NotNull(parentEntry["ShaderGraph"]!["Status"]);
+        Assert.IsType<JArray>(parentEntry["ShaderGraph"]!["Nodes"]);
+        Assert.IsType<JArray>(actual["GraphDependencies"]!["Packages"]);
+
+        // All pre-existing fields are exactly the same as the original exporter.
+        foreach (var key in new[] { "AssetExports", "ParentChainStatus", "ParentMaterials",
+                     "InheritedParameters", "EffectiveParameters", "ShaderGraph",
+                     "GraphDependencies", "MaterialDataWarnings" })
+            Assert.True(actual.Remove(key));
         Assert.True(JToken.DeepEquals(
             JObject.Parse(Encoding.UTF8.GetString(original.Data)), actual));
+    }
+
+    [Fact]
+    public void ShaderGraphRetainsNodesConnectionsAndEditorData()
+    {
+        var exports = JArray.Parse("""
+            [
+              {"Type":"Material","Name":"M_Test","Properties":{"BaseColor":{"Expression":{"ObjectName":"MaterialExpressionScalarParameter'Param'","ObjectPath":"/Game/M_Test.1"},"OutputIndex":0}}},
+              {"Type":"MaterialExpressionScalarParameter","Name":"Param","Properties":{"ParameterName":"Strength","DefaultValue":0.5}},
+              {"Type":"MaterialEditorOnlyData","Name":"EditorData","Properties":{"Roughness":{"ExpressionName":"Param","OutputIndex":0}}}
+            ]
+            """);
+        var graph = CombinedMaterialJsonFormat.BuildShaderGraph(exports);
+        Assert.Equal("ExpressionsAvailable", (string?)graph["Status"]);
+        Assert.Equal(1, (int?)graph["ExpressionCount"]);
+        Assert.True(JToken.DeepEquals(exports[1], graph["Nodes"]![0]));
+        Assert.True(JToken.DeepEquals(exports[2], graph["EditorDataExports"]![0]));
+        Assert.Equal(2, Assert.IsType<JArray>(graph["MaterialOutputBindings"]).Count);
+        var empty = CombinedMaterialJsonFormat.BuildShaderGraph(new JArray());
+        Assert.Equal("NotAvailableInParsedPackage", (string?)empty["Status"]);
     }
 
     [Theory]
@@ -90,6 +133,8 @@ public class CombinedMaterialJsonTests
             Assert.IsType<JObject>(json["Textures"]);
             var rawExports = Assert.IsType<JArray>(json["AssetExports"]);
             Assert.Contains(rawExports.OfType<JObject>(), export => (string?)export["Name"] == material.Name);
+            Assert.NotEmpty(Assert.IsType<JArray>(json["ParentMaterials"]));
+            Assert.Equal(0.8125f, json["EffectiveParameters"]!["Scalars"]!["FixtureRoughness"]!.Value<float>());
         }
         finally
         {

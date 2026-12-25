@@ -9,9 +9,37 @@ the array contains the material object itself.
 
 Manual right-click Properties export is unchanged. Enable the existing Export
 Materials option when exporting meshes. No new checkbox is needed. Textures and
-mesh/other format output are unchanged. Referenced parent materials appear by
-reference; their shader graph is not recursively embedded and stripped cooked
-data cannot be recovered.
+mesh/other format output are unchanged.
+
+## Parent material and graph data
+
+- `ParentMaterials`: immediate parent first, then ancestors up to the base material.
+  Each entry has the original package's asset exports (including properties, cached
+  expression data, editor-only graph objects and shader resources if loaded), name,
+  type, object path, local name-based parameter maps, and available shader graph data.
+- `InheritedParameters`: merged parent defaults and overrides (base first, nearer
+  parents win), **before** applying the selected material instance.
+- `EffectiveParameters`: those inherited values with the selected instance's local
+  values applied last, independent of the ordinary exporter material-depth setting.
+  These are CUE4Parse's name-based texture, color, scalar and switch maps, not a full
+  shader evaluator. Raw asset properties retain parameter association, index, GUID,
+  and other parameter types (where the game saved them).
+- `ShaderGraph`: actual serialized expression node objects (including pin connections,
+  values, masks, and coordinates when available), editor data exports, and detectable
+  material output bindings; also provided for each ancestor and graph dependency.
+- `GraphDependencies`: additional graph-related packages (material functions/layers,
+  expressions, graph/editor data and material parameter collections) found through
+  parsed hard references, including recursively discovered references and failures.
+- `ParentChainStatus` / `MaterialDataWarnings`: explicit missing-parent, cyclic-chain,
+  depth-limit or other supplemental-read diagnostics.
+
+A graph status of `NotAvailableInParsedPackage` means CUE4Parse did not recover
+serialized graph nodes or bindings; `ExpressionsAvailable` means nodes exist, not
+that every connection is complete. Cooked assets often omit editor-only expressions
+and cannot be reverse-engineered into the original graph merely from compiled
+shader bytecode. Soft or stripped references are not guaranteed to be traversed.
+The additional inherited texture paths do not change which textures are exported
+to disk by FModel's normal conversion settings.
 
 The upstream CUE4Parse submodule remains pinned to
 `cdfa8a2d2cb351331b017f15e0deeca53dc6ea6f`.

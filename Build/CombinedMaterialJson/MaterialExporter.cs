@@ -46,7 +46,7 @@ public sealed class MaterialExporter(UMaterialInterface material) : ExporterBase
 
         var parameters = ReadParameters();
 
-        var files = new List<ExportFile> { CombinedMaterialJsonFormat.Build(parameters, material) };
+        var files = new List<ExportFile> { CombinedMaterialJsonFormat.Build(parameters, material, ct) };
         if (Session.Options.MeshFormat is EMeshFormat.USD)
         {
             files.Add(new UsdMaterialFormat(Session).Build(ObjectName, Session.ResolveMaterial(material), SaveDirectory));
