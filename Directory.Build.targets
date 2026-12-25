@@ -1,0 +1,15 @@
+<Project>
+  <!-- Compile the fork's material exporter in the existing CUE4Parse assembly.
+       Keep the pinned upstream submodule itself unchanged. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'CUE4Parse-Conversion'">
+    <Compile Remove="Exporters/MaterialExporter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Build/CombinedMaterialJson/MaterialExporter.cs"
+             Link="Exporters/MaterialExporter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Build/CombinedMaterialJson/CombinedMaterialJsonFormat.cs"
+             Link="Formats/Materials/CombinedMaterialJsonFormat.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'CUE4Parse.Tests'">
+    <Compile Include="$(MSBuildThisFileDirectory)Build/CombinedMaterialJson/CombinedMaterialJsonTests.cs"
+             Link="Fixtures/Tests/CombinedMaterialJsonTests.cs" />
+  </ItemGroup>
+</Project>
